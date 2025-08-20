@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мобильный чат</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: #333;
+            height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            overflow: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #7e5bef, #6c42c9);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f0f2f5;
+        }
+        
+        .message {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s;
+        }
+        
+        .message-content {
+            padding: 10px 14px;
+            border-radius: 18px;
+            max-width: 85%;
+            word-break: break-word;
+            position: relative;
+        }
+        
+        .my-message {
+            align-items: flex-end;
+        }
+        
+        .my-message .message-content {
+            background: #007aff;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .other-message {
+            align-items: flex-start;
+        }
+        
+        .other-message .message-content {
+            background: #e4e6eb;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .admin-message .message-content {
+            background: #7857fe;
+            color: white;
+        }
+        
+        .message-sender {
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+            color: #666;
+            padding: 0 8px;
+        }
+        
+        .my-message .message-sender {
+            text-align: right;
+        }
+        
+        .admin-message .message-sender {
+            color: #7857fe;
+            font-weight: bold;
+        }
+        
+        .input-area {
+            padding: 12px;
+            background: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 24px;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        .send-button {
+            background: #007aff;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            margin-left: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .user-list-button {
+            position: absolute;
+            right: 16px;
+            top: 16px;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            background: white;
+            width: 85%;
+            max-width: 400px;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+        
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        
+        .modal-button {
+            width: 100%;
+            padding: 12px;
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #7857fe;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+        
+        .admin-avatar {
+            background: #ff2d55;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-name {
+            font-weight: 500;
+        }
+        
+        .admin-name {
+            color: #7857fe;
+        }
+        
+        .user-status {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .user-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-button {
+            background: #f0f2f5;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            color: #555;
+        }
+        
+        .badge {
+            margin-left: 6px;
+            font-size: 0.8rem;
+        }
+        
+        .leaf-badge {
+            color: #4cd964;
+        }
+        
+        .crown-badge {
+            color: #ffcc00;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            color: #007aff;
+            border-bottom: 3px solid #007aff;
+        }
+        
+        .tab-content {
+            display: none;
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .notification.show {
+            opacity: 1;
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                max-width: 400px;
+                height: 90vh;
+                margin: 5vh auto;
+                border-radius: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span>Общий чат</span>
+            <button class="user-list-button" id="userListButton">
+                <i class="fas fa-users"></i>
+            </button>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="general">Общий</div>
+            <div class="tab" data-tab="private">Личные</div>
+        </div>
+        
+        <div class="tab-content active" id="generalTab">
+            <div class="chat-container" id="chatContainer"></div>
+        </div>
+        
+        <div class="tab-content" id="privateTab">
+            <div class="chat-container" id="privateChatContainer"></div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" class="message-input" id="messageInput" placeholder="Введите сообщение...">
+            <button class="send-button" id="sendButton">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+    
+    <div class="modal" id="nicknameModal">
+        <div class="modal-content">
+            <h2 class="modal-title">Выберите себе никнейм</h2>
+            <input type="text" class="modal-input" id="nicknameInput" placeholder="Введите ваш ник" maxlength="20">
+            <button class="modal-button" id="setNickname">Продолжить</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="usersModal">
+        <div class="modal-content">
+            <h2 class="modal-title">Участники чата</h2>
+            <div id="usersList"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="banModal">
+        <div class="modal-content">
+            <h2 class="modal-title">Заблокировать пользователя</h2>
+            <p id="banUserInfo" style="text-align: center; margin-bottom: 15px;"></p>
+            <button class="modal-button" data-duration="300000">На 5 минут</button>
+            <button class="modal-button" data-duration="1800000">На 30 минут</button>
+            <button class="modal-button" data-duration="3600000">На 1 час</button>
+            <button class="modal-button" data-duration="86400000">На 1 день</button>
+            <button class="modal-button" data-duration="604800000">На 1 неделю</button>
+            <button class="modal-button" style="background: #ff3b30;" id="cancelBan">Отмена</button>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const nicknameModal = document.getElementById('nicknameModal');
+            const usersModal = document.getElementById('usersModal');
+            const banModal = document.getElementById('banModal');
+            const nicknameInput = document.getElementById('nicknameInput');
+            const setNicknameBtn = document.getElementById('setNickname');
+            const chatContainer = document.getElementById('chatContainer');
+            const privateChatContainer = document.getElementById('privateChatContainer');
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const userListButton = document.getElementById('userListButton');
+            const usersList = document.getElementById('usersList');
+            const banUserInfo = document.getElementById('banUserInfo');
+            const cancelBanBtn = document.getElementById('cancelBan');
+            const notification = document.getElementById('notification');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            // Состояние приложения
+            let myNickname = localStorage.getItem('chatNickname');
+            let isAdmin = myNickname === 'admin'; // Проверяем, если никнейм "admin"
+            let currentPrivateUser = null;
+            let messages = JSON.parse(localStorage.getItem('chatMessages')) || [];
+            let users = JSON.parse(localStorage.getItem('chatUsers')) || [];
+            let bannedUsers = JSON.parse(localStorage.getItem('bannedUsers')) || {};
+            
+            // Инициализация приложения
+            function init() {
+                if (!myNickname) {
+                    nicknameModal.classList.add('active');
+                } else {
+                    addUser(myNickname);
+                    renderMessages();
+                }
+                
+                // Если я администратор, добавляю особые права
+                if (isAdmin) {
+                    console.log("Вы вошли как администратор");
+                }
+                
+                // Загрузка сообщений из localStorage
+                if (messages.length > 0) {
+                    renderMessages();
+                }
+            }
+            
+            // Добавление пользователя
+            function addUser(nickname) {
+                if (!users.includes(nickname)) {
+                    users.push(nickname);
+                    localStorage.setItem('chatUsers', JSON.stringify(users));
+                }
+            }
+            
+            // Отправка сообщения
+            function sendMessage() {
+                const text = messageInput.value.trim();
+                if (text === '') return;
+                
+                const message = {
+                    id: Date.now(),
+                    sender: myNickname,
+                    text: text,
+                    timestamp: new Date(),
+                    isAdmin: isAdmin,
+                    private: false,
+                    recipient: null
+                };
+                
+                messages.push(message);
+                localStorage.setItem('chatMessages', JSON.stringify(messages));
+                
+                renderMessages();
+                messageInput.value = '';
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+            
+            // Отправка личного сообщения
+            function sendPrivateMessage(recipient, text) {
+                const message = {
+                    id: Date.now(),
+                    sender: myNickname,
+                    text: text,
+                    timestamp: new Date(),
+                    isAdmin: isAdmin,
+                    private: true,
+                    recipient: recipient
+                };
+                
+                messages.push(message);
+                localStorage.setItem('chatMessages', JSON.stringify(messages));
+                
+                renderPrivateMessages(recipient);
+                privateChatContainer.scrollTop = privateChatContainer.scrollHeight;
+            }
+            
+            // Отображение сообщений
+            function renderMessages() {
+                chatContainer.innerHTML = '';
+                
+                const generalMessages = messages.filter(msg => !msg.private);
+                
+                if (generalMessages.length === 0) {
+                    chatContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">Пока нет сообщений. Будьте первым!</div>';
+                    return;
+                }
+                
+                generalMessages.forEach(message => {
+                    const messageEl = document.createElement('div');
+                    messageEl.classList.add('message');
+                    
+                    if (message.sender === myNickname) {
+                        messageEl.classList.add('my-message');
+                    } else if (message.sender === 'admin') {
+                        messageEl.classList.add('admin-message');
+                    } else {
+                        messageEl.classList.add('other-message');
+                    }
+                    
+                    const senderEl = document.createElement('div');
+                    senderEl.classList.add('message-sender');
+                    senderEl.innerHTML = message.sender;
+                    
+                    if (message.sender === 'admin') {
+                        senderEl.innerHTML += ' <i class="fas fa-crown crown-badge"></i>';
+                    } else if (message.sender !== myNickname) {
+                        senderEl.innerHTML += ' <i class="fas fa-leaf leaf-badge"></i>';
+                    }
+                    
+                    const contentEl = document.createElement('div');
+                    contentEl.classList.add('message-content');
+                    contentEl.textContent = message.text;
+                    
+                    messageEl.appendChild(senderEl);
+                    messageEl.appendChild(contentEl);
+                    
+                    // Добавляем контекстное меню для администратора
+                    if (isAdmin && message.sender !== myNickname) {
+                        messageEl.addEventListener('click', () => {
+                            showBanModal(message.sender);
+                        });
+                    }
+                    
+                    chatContainer.appendChild(messageEl);
+                });
+                
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+            
+            // Отображение личных сообщений
+            function renderPrivateMessages(recipient) {
+                privateChatContainer.innerHTML = '';
+                
+                const privateMessages = messages.filter(msg => 
+                    msg.private && 
+                    ((msg.sender === myNickname && msg.recipient === recipient) || 
+                     (msg.sender === recipient && msg.recipient === myNickname))
+                );
+                
+                if (privateMessages.length === 0) {
+                    privateChatContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">Нет личных сообщений с этим пользователем</div>';
+                    return;
+                }
+                
+                privateMessages.forEach(message => {
+                    const messageEl = document.createElement('div');
+                    messageEl.classList.add('message');
+                    
+                    if (message.sender === myNickname) {
+                        messageEl.classList.add('my-message');
+                    } else {
+                        messageEl.classList.add('other-message');
+                    }
+                    
+                    const senderEl = document.createElement('div');
+                    senderEl.classList.add('message-sender');
+                    senderEl.textContent = message.sender;
+                    
+                    const contentEl = document.createElement('div');
+                    contentEl.classList.add('message-content');
+                    contentEl.textContent = message.text;
+                    
+                    messageEl.appendChild(senderEl);
+                    messageEl.appendChild(contentEl);
+                    
+                    privateChatContainer.appendChild(messageEl);
+                });
+                
+                privateChatContainer.scrollTop = privateChatContainer.scrollHeight;
+            }
+            
+            // Показать модальное окно с пользователями
+            function showUsersModal() {
+                usersList.innerHTML = '';
+                
+                users.forEach(user => {
+                    const userItem = document.createElement('div');
+                    userItem.classList.add('user-item');
+                    
+                    const avatar = document.createElement('div');
+                    avatar.classList.add('user-avatar');
+                    if (user === 'admin') avatar.classList.add('admin-avatar');
+                    avatar.textContent = user.charAt(0).toUpperCase();
+                    
+                    const userInfo = document.createElement('div');
+                    userInfo.classList.add('user-info');
+                    
+                    const userName = document.createElement('div');
+                    userName.classList.add('user-name');
+                    if (user === 'admin') userName.classList.add('admin-name');
+                    userName.textContent = user;
+                    
+                    if (user === 'admin') {
+                        userName.innerHTML += ' <i class="fas fa-crown crown-badge"></i>';
+                    } else {
+                        userName.innerHTML += ' <i class="fas fa-leaf leaf-badge"></i>';
+                    }
+                    
+                    const userStatus = document.createElement('div');
+                    userStatus.classList.add('user-status');
+                    userStatus.textContent = 'В сети';
+                    
+                    userInfo.appendChild(userName);
+                    userInfo.appendChild(userStatus);
+                    
+                    const userActions = document.createElement('div');
+                    userActions.classList.add('user-actions');
+                    
+                    if (user !== myNickname) {
+                        const pmButton = document.createElement('button');
+                        pmButton.classList.add('action-button');
+                        pmButton.innerHTML = '<i class="fas fa-comment"></i>';
+                        pmButton.addEventListener('click', () => {
+                            usersModal.classList.remove('active');
+                            switchToPrivateTab(user);
+                        });
+                        
+                        userActions.appendChild(pmButton);
+                        
+                        // Кнопка бана для администратора
+                        if (isAdmin && user !== 'admin') {
+                            const banButton = document.createElement('button');
+                            banButton.classList.add('action-button');
+                            banButton.innerHTML = '<i class="fas fa-ban"></i>';
+                            banButton.addEventListener('click', () => {
+                                usersModal.classList.remove('active');
+                                showBanModal(user);
+                            });
+                            userActions.appendChild(banButton);
+                        }
+                    }
+                    
+                    userItem.appendChild(avatar);
+                    userItem.appendChild(userInfo);
+                    userItem.appendChild(userActions);
+                    
+                    usersList.appendChild(userItem);
+                });
+                
+                usersModal.classList.add('active');
+            }
+            
+            // Показать модальное окно бана
+            function showBanModal(user) {
+                if (!isAdmin) return;
+                
+                banUserInfo.textContent = `Заблокировать ${user}?`;
+                banModal.classList.add('active');
+                
+                const banButtons = banModal.querySelectorAll('.modal-button[data-duration]');
+                banButtons.forEach(button => {
+                    button.onclick = () => {
+                        const duration = parseInt(button.getAttribute('data-duration'));
+                        banUser(user, duration);
+                        banModal.classList.remove('active');
+                        showNotification(`Пользователь ${user} заблокирован`);
+                    };
+                });
+            }
+            
+            // Бан пользователя
+            function banUser(user, duration) {
+                bannedUsers[user] = Date.now() + duration;
+                localStorage.setItem('bannedUsers', JSON.stringify(bannedUsers));
+                
+                // Добавляем системное сообщение о бане
+                const message = {
+                    id: Date.now(),
+                    sender: 'admin',
+                    text: `Пользователь ${user} заблокирован на время`,
+                    timestamp: new Date(),
+                    isAdmin: true,
+                    private: false,
+                    recipient: null
+                };
+                
+                messages.push(message);
+                localStorage.setItem('chatMessages', JSON.stringify(messages));
+                renderMessages();
+            }
+            
+            // Проверка, забанен ли пользователь
+            function isUserBanned(user) {
+                if (bannedUsers[user] && bannedUsers[user] > Date.now()) {
+                    return true;
+                }
+                return false;
+            }
+            
+            // Показать уведомление
+            function showNotification(text) {
+                notification.textContent = text;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+            
+            // Переключение на вкладку личных сообщений
+            function switchToPrivateTab(user) {
+                currentPrivateUser = user;
+                
+                tabs.forEach(tab => tab.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                document.querySelector('.tab[data-tab="private"]').classList.add('active');
+                document.getElementById('privateTab').classList.add('active');
+                
+                // Изменяем заголовок
+                document.querySelector('.header span').textContent = `Личные сообщения: ${user}`;
+                
+                renderPrivateMessages(user);
+            }
+            
+            // Переключение на вкладку общего чата
+            function switchToGeneralTab() {
+                currentPrivateUser = null;
+                
+                tabs.forEach(tab => tab.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                document.querySelector('.tab[data-tab="general"]').classList.add('active');
+                document.getElementById('generalTab').classList.add('active');
+                
+                // Возвращаем заголовок
+                document.querySelector('.header span').textContent = 'Общий чат';
+            }
+            
+            // Обработчики событий
+            setNicknameBtn.addEventListener('click', () => {
+                const nickname = nicknameInput.value.trim();
+                if (nickname === '') return;
+                
+                myNickname = nickname;
+                isAdmin = nickname === 'admin';
+                localStorage.setItem('chatNickname', nickname);
+                
+                addUser(nickname);
+                nicknameModal.classList.remove('active');
+                
+                if (isAdmin) {
+                    showNotification('Вы вошли как администратор');
+                }
+            });
+            
+            sendButton.addEventListener('click', sendMessage);
+            
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            userListButton.addEventListener('click', showUsersModal);
+            
+            cancelBanBtn.addEventListener('click', () => {
+                banModal.classList.remove('active');
+            });
+            
+            // Обработчики для вкладок
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.getAttribute('data-tab');
+                    
+                    if (tabName === 'general') {
+                        switchToGeneralTab();
+                    } else if (tabName === 'private') {
+                        if (!currentPrivateUser) {
+                            showUsersModal();
+                        }
+                    }
+                });
+            });
+            
+            // Закрытие модальных окон при клике вне их
+            document.addEventListener('click', (e) => {
+                if (e.target === nicknameModal) {
+                    nicknameModal.classList.remove('active');
+                }
+                if (e.target === usersModal) {
+                    usersModal.classList.remove('active');
+                }
+                if (e.target === banModal) {
+                    banModal.classList.remove('active');
+                }
+            });
+            
+            // Инициализация приложения
+            init();
+        });
+    </script>
+</body>
+</html>
